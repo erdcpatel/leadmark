@@ -9,4 +9,10 @@
     height: 100%;
     margin: 0;
   }
+
+  html.dark {
+    color-scheme: dark;
+    background-color: #0f1218;
+    color: #e6e9f0;
+  }
 }
