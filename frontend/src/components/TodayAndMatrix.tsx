@@ -13,7 +13,71 @@ import {
   Star
 } from 'lucide-react';
 import { TODAY, buildJiraUrl, daysBetween, getAssigneeName, getQuadrant } from '../lib/helpers';
-import type { Person, Ritual, Task, ThemeClasses } from '../types';
+import type { Person, Ritual, Task, TaskStatus, ThemeClasses } from '../types';
+
+function statusPillClasses(status: TaskStatus, isDark: boolean): string {
+  switch (status) {
+    case 'in_progress':
+      return isDark
+        ? 'bg-blue-950/60 border-blue-800/80 text-blue-300'
+        : 'bg-blue-50 border-blue-200 text-blue-700';
+    case 'waiting_on':
+      return isDark
+        ? 'bg-amber-950/60 border-amber-800/80 text-amber-300'
+        : 'bg-amber-50 border-amber-200 text-amber-800';
+    case 'on_hold':
+      return isDark
+        ? 'bg-orange-950/60 border-orange-800/80 text-orange-300'
+        : 'bg-orange-50 border-orange-200 text-orange-700';
+    case 'backlog':
+      return isDark
+        ? 'bg-zinc-800 border-zinc-700 text-zinc-300'
+        : 'bg-zinc-100 border-zinc-300 text-zinc-600';
+    default:
+      return isDark
+        ? 'bg-zinc-900 border-zinc-700/80 text-zinc-300'
+        : 'bg-zinc-50 border-zinc-200 text-zinc-700';
+  }
+}
+
+function InlineStatusSelect({
+  task,
+  isDark,
+  onStatusChange,
+  onComplete
+}: {
+  task: Task;
+  isDark: boolean;
+  onStatusChange: (taskId: string, status: TaskStatus) => void;
+  onComplete: (taskId: string) => void;
+}) {
+  return (
+    <select
+      aria-label={`Change status for ${task.id}`}
+      value={task.status}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onChange={(e) => {
+        e.stopPropagation();
+        const next = e.target.value as TaskStatus;
+        if (next === 'done') {
+          onComplete(task.id);
+        } else if (next !== task.status) {
+          onStatusChange(task.id, next);
+        }
+      }}
+      title="Change status (auto-logs to Update History)"
+      className={`h-[22px] px-1.5 rounded text-[10px] font-medium border outline-none cursor-pointer whitespace-nowrap transition-colors ${statusPillClasses(task.status, isDark)}`}
+    >
+      <option value="todo">To Do</option>
+      <option value="in_progress">Doing</option>
+      <option value="waiting_on">Waiting</option>
+      <option value="on_hold">On Hold</option>
+      <option value="backlog">Backlog</option>
+      <option value="done">Done…</option>
+    </select>
+  );
+}
 
 // SCREEN 1: TODAY
 // ============================================================================
@@ -30,6 +94,7 @@ export function TodayScreen({
   rituals,
   onOpenTask,
   onCompleteTask,
+  onQuickStatusChange,
   onUnpinTask,
   onGoToPerson,
   onGoToRituals,
@@ -47,12 +112,32 @@ export function TodayScreen({
   rituals: Ritual[];
   onOpenTask: (id: string) => void;
   onCompleteTask: (id: string) => void;
+  onQuickStatusChange: (taskId: string, status: TaskStatus) => void;
   onUnpinTask: (id: string) => void;
   onGoToPerson: (slug: string) => void;
   onGoToRituals: () => void;
   onGoToMatrix: () => void;
   onGoToIdeas: () => void;
 }) {
+  const [todayFilter, setTodayFilter] = useState<string>('me');
+
+  const todayFilterTabs = useMemo(
+    () => [
+      { id: 'me', label: 'Me' },
+      { id: 'all', label: 'All' },
+      { id: 'email', label: 'Email Replies' },
+      ...people.map((p) => ({ id: p.slug, label: p.name.split(' ')[0] }))
+    ],
+    [people]
+  );
+
+  const visibleMyDayTasks = useMemo(() => {
+    if (todayFilter === 'all') return myDayTasks;
+    if (todayFilter === 'me') return myDayTasks.filter((t) => t.assignee === 'me');
+    if (todayFilter === 'email') return myDayTasks.filter((t) => t.type === 'email_reply');
+    return myDayTasks.filter((t) => t.assignee === todayFilter);
+  }, [myDayTasks, todayFilter]);
+
   return (
     <div className="space-y-6">
       {(overdueTasks.length > 0 || overduePeople.length > 0) && (
@@ -99,11 +184,14 @@ export function TodayScreen({
 
       {/* My Day */}
       <div className={`rounded-xl border overflow-hidden ${theme.card}`}>
-        <div className={`px-5 py-3.5 border-b flex items-center justify-between ${theme.border}`}>
+        <div className={`px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${theme.border}`}>
           <div className="flex items-center gap-2">
             <Star className="w-4 h-4 text-amber-500 fill-amber-500/20" />
             <h2 className="text-sm font-semibold">My Day</h2>
-            <span className={`text-xs ${theme.muted}`}>({myDayTasks.length} pinned)</span>
+            <span className={`text-xs ${theme.muted}`}>
+              ({visibleMyDayTasks.length}
+              {todayFilter !== 'all' ? ` of ${myDayTasks.length}` : ''} pinned)
+            </span>
           </div>
           <div className="flex items-center gap-3">
             <button
@@ -121,13 +209,37 @@ export function TodayScreen({
           </div>
         </div>
 
+        <div className={`px-5 py-2 border-b flex flex-wrap items-center gap-1.5 ${theme.border} ${theme.subtleBg}`}>
+          {todayFilterTabs.map((tab) => {
+            const active = todayFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTodayFilter(tab.id)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+                  active
+                    ? isDark
+                      ? 'bg-zinc-100 text-zinc-900 border-zinc-100'
+                      : 'bg-zinc-900 text-white border-zinc-900'
+                    : theme.btnOutline
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className={`divide-y ${isDark ? 'divide-zinc-800/80' : 'divide-zinc-100'}`}>
-          {myDayTasks.length === 0 ? (
+          {visibleMyDayTasks.length === 0 ? (
             <div className={`p-8 text-center text-sm ${theme.muted}`}>
-              All My Day items are clear. Pull priorities from the Eisenhower Matrix.
+              {myDayTasks.length === 0
+                ? 'All My Day items are clear. Pull priorities from the Eisenhower Matrix.'
+                : 'No My Day tasks match this filter. Try switching to All.'}
             </div>
           ) : (
-            myDayTasks.map((task) => (
+            visibleMyDayTasks.map((task) => (
               <div
                 key={task.id}
                 className={`px-5 py-3.5 flex items-center justify-between gap-4 transition-colors ${
@@ -198,6 +310,12 @@ export function TodayScreen({
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
+                  <InlineStatusSelect
+                    task={task}
+                    isDark={isDark}
+                    onStatusChange={onQuickStatusChange}
+                    onComplete={onCompleteTask}
+                  />
                   <button
                     onClick={() => onUnpinTask(task.id)}
                     title="Unpin from My Day"
@@ -281,6 +399,9 @@ export function MatrixScreen({
   setMaximizedQuadrant,
   jiraBaseUrl,
   onToggleFlag,
+  onQuickStatusChange,
+  onQuickAssigneeChange,
+  onQuickCreateTask,
   onReorderTasks,
   onMoveToMatrix,
   onOpenTask,
@@ -297,6 +418,9 @@ export function MatrixScreen({
   setMaximizedQuadrant: (q: 'Q1' | 'Q2' | 'Q3' | 'Q4' | null) => void;
   jiraBaseUrl: string;
   onToggleFlag: (taskId: string, field: 'urgent' | 'important' | 'myDay') => void;
+  onQuickStatusChange: (taskId: string, status: TaskStatus) => void;
+  onQuickAssigneeChange: (taskId: string, assignee: string) => void;
+  onQuickCreateTask: (title: string, urgent: boolean, important: boolean) => void;
   onReorderTasks: (quadrant: 'Q1' | 'Q2' | 'Q3' | 'Q4', taskIds: string[]) => void;
   onMoveToMatrix: (taskId: string) => void;
   onOpenTask: (id: string) => void;
@@ -305,6 +429,12 @@ export function MatrixScreen({
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverQuadrant, setDragOverQuadrant] = useState<'Q1' | 'Q2' | 'Q3' | 'Q4' | null>(null);
   const [dragOverRow, setDragOverRow] = useState<{ id: string; position: 'before' | 'after' } | null>(null);
+  const [quickAdd, setQuickAdd] = useState<Record<'Q1' | 'Q2' | 'Q3' | 'Q4', string>>({
+    Q1: '',
+    Q2: '',
+    Q3: '',
+    Q4: ''
+  });
 
   const backlogTasks = useMemo(() => allTasks.filter((t) => t.status === 'backlog'), [allTasks]);
   const doneTasks = useMemo(() => allTasks.filter((t) => t.status === 'done'), [allTasks]);
@@ -631,28 +761,6 @@ export function MatrixScreen({
                     >
                       <span className={`text-[10px] font-mono shrink-0 w-10 ${theme.muted}`}>{task.id}</span>
                       <span className="text-xs font-medium truncate">{task.title}</span>
-                      {task.status === 'on_hold' && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border shrink-0 ${
-                            isDark
-                              ? 'bg-orange-950/60 border-orange-900 text-orange-300'
-                              : 'bg-orange-50 border-orange-200 text-orange-700'
-                          }`}
-                        >
-                          On Hold
-                        </span>
-                      )}
-                      {task.status === 'waiting_on' && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border shrink-0 ${
-                            isDark
-                              ? 'bg-amber-950/60 border-amber-900 text-amber-300'
-                              : 'bg-amber-50 border-amber-200 text-amber-800'
-                          }`}
-                        >
-                          Waiting
-                        </span>
-                      )}
                       {task.type === 'email_reply' && (
                         <Mail
                           className={`w-3 h-3 shrink-0 ${isDark ? 'text-sky-400' : 'text-sky-600'}`}
@@ -685,11 +793,33 @@ export function MatrixScreen({
                           </span>
                         );
                       })()}
-                      <span
-                        className={`hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded ${theme.subtleBg} ${theme.muted}`}
+                      <InlineStatusSelect
+                        task={task}
+                        isDark={isDark}
+                        onStatusChange={onQuickStatusChange}
+                        onComplete={onCompleteTask}
+                      />
+                      <select
+                        aria-label={`Change assignee for ${task.id}`}
+                        value={task.assignee}
+                        onClick={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          if (e.target.value !== task.assignee) {
+                            onQuickAssigneeChange(task.id, e.target.value);
+                          }
+                        }}
+                        title="Reassign task"
+                        className={`hidden sm:inline-block h-[22px] text-[10px] px-1.5 rounded border border-transparent outline-none cursor-pointer whitespace-nowrap ${theme.subtleBg} ${theme.muted}`}
                       >
-                        @{getAssigneeName(task.assignee, people)}
-                      </span>
+                        <option value="me">@Me</option>
+                        {people.map((p) => (
+                          <option key={p.slug} value={p.slug}>
+                            @{p.name.split(' ')[0]}
+                          </option>
+                        ))}
+                      </select>
                       {task.dueDate && (
                         <span
                           className={`hidden xl:inline-block text-[10px] font-mono px-1 ${
@@ -753,6 +883,28 @@ export function MatrixScreen({
                 })
               )}
             </div>
+            {filter !== 'done' && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const title = quickAdd[q.id].trim();
+                  if (!title) return;
+                  const urgent = q.id === 'Q1' || q.id === 'Q3';
+                  const important = q.id === 'Q1' || q.id === 'Q2';
+                  onQuickCreateTask(title, urgent, important);
+                  setQuickAdd((prev) => ({ ...prev, [q.id]: '' }));
+                }}
+                className={`px-3 py-1.5 border-t shrink-0 ${theme.border} ${theme.subtleBg}`}
+              >
+                <input
+                  type="text"
+                  value={quickAdd[q.id]}
+                  onChange={(e) => setQuickAdd((prev) => ({ ...prev, [q.id]: e.target.value }))}
+                  placeholder={`+ Add to ${q.id} (Enter)...`}
+                  className={`w-full px-2 py-1 rounded text-[11px] border outline-none ${theme.input}`}
+                />
+              </form>
+            )}
           </div>
           );
         })}

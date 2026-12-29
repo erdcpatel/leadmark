@@ -437,6 +437,44 @@ export default function App() {
     }
   };
 
+  const handleQuickStatusChange = async (taskId: string, status: TaskStatus) => {
+    try {
+      const updated = await api.updateTask(taskId, { status, note: `Status -> ${status.replace('_', ' ')}` });
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+      recordChange(
+        status === 'backlog'
+          ? `Moved ${taskId} to hidden Backlog`
+          : `Updated ${taskId} status → ${status.replace('_', ' ')}`,
+        `Update ${taskId} status`
+      );
+    } catch (err) {
+      recordChange(`Status update failed: ${err instanceof Error ? err.message : 'error'}`);
+    }
+  };
+
+  const handleQuickAssigneeChange = async (taskId: string, assignee: string) => {
+    try {
+      const updated = await api.updateTask(taskId, { assignee, note: `Assignee -> @${assignee}` });
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+      recordChange(`Assigned ${taskId} → @${getAssigneeName(assignee, people)}`, `Reassign ${taskId}`);
+    } catch (err) {
+      recordChange(`Reassign failed: ${err instanceof Error ? err.message : 'error'}`);
+    }
+  };
+
+  const handleQuickCreateMatrixTask = async (title: string, urgent: boolean, important: boolean) => {
+    await handleCreateTask({
+      title,
+      assignee: 'me',
+      type: 'management',
+      urgent,
+      important,
+      myDay: false,
+      dueDate: '',
+      details: ''
+    });
+  };
+
   const handleCreateTask = async (taskData: {
     title: string;
     assignee: string;
@@ -1257,6 +1295,7 @@ export default function App() {
                   rituals={rituals}
                   onOpenTask={setEditingTaskId}
                   onCompleteTask={setCompletingTaskId}
+                  onQuickStatusChange={handleQuickStatusChange}
                   onUnpinTask={(id) => handleToggleTaskFlag(id, 'myDay')}
                   onGoToPerson={(slug) => {
                     setSelectedPersonSlug(slug);
@@ -1281,6 +1320,9 @@ export default function App() {
                   setMaximizedQuadrant={setMaximizedQuadrant}
                   jiraBaseUrl={jiraBaseUrl}
                   onToggleFlag={handleToggleTaskFlag}
+                  onQuickStatusChange={handleQuickStatusChange}
+                  onQuickAssigneeChange={handleQuickAssigneeChange}
+                  onQuickCreateTask={handleQuickCreateMatrixTask}
                   onReorderTasks={handleReorderTasks}
                   onMoveToMatrix={handleMoveToMatrix}
                   onOpenTask={setEditingTaskId}
