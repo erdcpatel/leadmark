@@ -4,6 +4,13 @@ Notable changes to Leadmark are recorded here.
 
 ## Unreleased
 
+### 0.1.2
+- **Inline Status Pill (`Matrix` & `Today`):** Change task status (`To Do`, `Doing`, `Waiting`, `On Hold`, `Backlog`, `Done…`) right on the row in 1 click without opening the Edit Drawer; selecting `Done…` still opens the Completion Feedback modal.
+- **Inline `@Assignee` Pill (`Matrix`):** Reassign tasks directly from any Matrix row (great for fast Q3 delegation).
+- **Inline `+ Add` per Quadrant (`Matrix`):** Quickly add tasks directly into `Q1`–`Q4` by pressing `Enter` (auto-sets `urgent`/`important` flags for that quadrant).
+- **Dynamic Quick Filters (`Today` → My Day & `Matrix`):** Adaptive filter bar hides people with 0 tasks in the current view and automatically collapses into a single `Person (N) ▾` dropdown when 5+ people have tasks (scales cleanly to 30+ direct reports without wrapping). `Today` defaults to **`Me`** while keeping Needs Attention alerts always visible.
+- **Cleaner Matrix Rows:** Removed redundant `U`, `I`, and `✓` micro-buttons (drag-and-drop handles quadrants; `Done…` lives in the Status pill) and formatted due dates as `Dec 27` with a `Due YYYY-MM-DD` tooltip.
+
 ### 0.1.1
 - **Isolated Demo Mode (`leadmark --demo`):** Explore every feature in `~/.leadmark/demo/` with relative-date sample data and a 1-click **Reset Demo** banner (never touches real workspaces).
 - **PWA Support:** Install Leadmark as a standalone desktop window on macOS and Windows (`manifest.webmanifest`, PNG app icons, service worker with offline server-stopped fallback, and sidebar **Install App** button).

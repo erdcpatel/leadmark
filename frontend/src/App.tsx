@@ -196,6 +196,10 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDark);
+  }, [isDark]);
+
   const recordChange = (toastMsg: string, gitMsg?: string) => {
     if (gitMsg) {
       setGitDirty(true);
@@ -318,23 +322,23 @@ export default function App() {
   const completingTask = tasks.find((t) => t.id === completingTaskId) || null;
 
   const theme: ThemeClasses = {
-    bg: isDark ? 'bg-zinc-950 text-zinc-100' : 'bg-zinc-50/80 text-zinc-900',
-    sidebar: isDark ? 'bg-zinc-950 border-zinc-800/80' : 'bg-white border-zinc-200',
-    topbar: isDark ? 'bg-zinc-950/90 border-zinc-800/80' : 'bg-white/90 border-zinc-200',
-    card: isDark ? 'bg-zinc-900/70 border-zinc-800' : 'bg-white border-zinc-200/90 shadow-xs',
-    cardHover: isDark ? 'hover:border-zinc-700 hover:bg-zinc-900' : 'hover:border-zinc-300 hover:shadow-sm',
-    subtleBg: isDark ? 'bg-zinc-900' : 'bg-zinc-100/80',
-    border: isDark ? 'border-zinc-800' : 'border-zinc-200',
-    muted: isDark ? 'text-zinc-400' : 'text-zinc-500',
+    bg: isDark ? 'bg-[#0f1218] text-[#e6e9f0]' : 'bg-zinc-50/80 text-zinc-900',
+    sidebar: isDark ? 'bg-[#131720] border-white/[0.07]' : 'bg-white border-zinc-200',
+    topbar: isDark ? 'bg-[#131720]/90 border-white/[0.07]' : 'bg-white/90 border-zinc-200',
+    card: isDark ? 'bg-[#181c26] border-white/[0.08] shadow-sm shadow-black/25' : 'bg-white border-zinc-200/90 shadow-xs',
+    cardHover: isDark ? 'hover:border-white/[0.16] hover:bg-[#1d222e]' : 'hover:border-zinc-300 hover:shadow-sm',
+    subtleBg: isDark ? 'bg-[#121620]' : 'bg-zinc-100/80',
+    border: isDark ? 'border-white/[0.08]' : 'border-zinc-200',
+    muted: isDark ? 'text-[#939cb0]' : 'text-zinc-500',
     input: isDark
-      ? 'bg-zinc-900 border-zinc-800 text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600'
+      ? 'bg-[#11151d] border-white/[0.11] text-[#e6e9f0] placeholder:text-[#667085] focus:border-amber-400/60'
       : 'bg-white border-zinc-200 text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400',
-    btnPrimary: isDark ? 'bg-zinc-100 text-zinc-950 hover:bg-zinc-200' : 'bg-zinc-900 text-white hover:bg-zinc-800',
+    btnPrimary: isDark ? 'bg-amber-400 text-zinc-950 hover:bg-amber-300' : 'bg-zinc-900 text-white hover:bg-zinc-800',
     btnGhost: isDark
-      ? 'text-zinc-300 hover:bg-zinc-800/80 hover:text-zinc-100'
+      ? 'text-[#b7c0d0] hover:bg-white/[0.07] hover:text-white'
       : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900',
     btnOutline: isDark
-      ? 'border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
+      ? 'border-white/[0.11] bg-[#1a1f2b] text-[#d9dfea] hover:bg-[#222836] hover:border-white/[0.18]'
       : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
   };
 
@@ -435,6 +439,44 @@ export default function App() {
     } catch (err) {
       recordChange(`Complete failed: ${err instanceof Error ? err.message : 'error'}`);
     }
+  };
+
+  const handleQuickStatusChange = async (taskId: string, status: TaskStatus) => {
+    try {
+      const updated = await api.updateTask(taskId, { status, note: `Status -> ${status.replace('_', ' ')}` });
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+      recordChange(
+        status === 'backlog'
+          ? `Moved ${taskId} to hidden Backlog`
+          : `Updated ${taskId} status → ${status.replace('_', ' ')}`,
+        `Update ${taskId} status`
+      );
+    } catch (err) {
+      recordChange(`Status update failed: ${err instanceof Error ? err.message : 'error'}`);
+    }
+  };
+
+  const handleQuickAssigneeChange = async (taskId: string, assignee: string) => {
+    try {
+      const updated = await api.updateTask(taskId, { assignee, note: `Assignee -> @${assignee}` });
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+      recordChange(`Assigned ${taskId} → @${getAssigneeName(assignee, people)}`, `Reassign ${taskId}`);
+    } catch (err) {
+      recordChange(`Reassign failed: ${err instanceof Error ? err.message : 'error'}`);
+    }
+  };
+
+  const handleQuickCreateMatrixTask = async (title: string, urgent: boolean, important: boolean) => {
+    await handleCreateTask({
+      title,
+      assignee: 'me',
+      type: 'management',
+      urgent,
+      important,
+      myDay: false,
+      dueDate: '',
+      details: ''
+    });
   };
 
   const handleCreateTask = async (taskData: {
@@ -1257,6 +1299,7 @@ export default function App() {
                   rituals={rituals}
                   onOpenTask={setEditingTaskId}
                   onCompleteTask={setCompletingTaskId}
+                  onQuickStatusChange={handleQuickStatusChange}
                   onUnpinTask={(id) => handleToggleTaskFlag(id, 'myDay')}
                   onGoToPerson={(slug) => {
                     setSelectedPersonSlug(slug);
@@ -1281,6 +1324,9 @@ export default function App() {
                   setMaximizedQuadrant={setMaximizedQuadrant}
                   jiraBaseUrl={jiraBaseUrl}
                   onToggleFlag={handleToggleTaskFlag}
+                  onQuickStatusChange={handleQuickStatusChange}
+                  onQuickAssigneeChange={handleQuickAssigneeChange}
+                  onQuickCreateTask={handleQuickCreateMatrixTask}
                   onReorderTasks={handleReorderTasks}
                   onMoveToMatrix={handleMoveToMatrix}
                   onOpenTask={setEditingTaskId}
