@@ -287,12 +287,20 @@ When developing new features, fixing bugs, or cutting releases on the Leadmark r
    - Always use `npm` (never `pnpm`).
    - Before committing UI changes: run `npx oxlint src` (0 warnings, 0 errors), `npm run build`, and `python scripts/bundle_assets.py`.
    - Commit the rebuilt `frontend/dist/` so source-clone users can run without Node.js.
-4. **Backend & Cross-Platform Rules (Python 3.13+, macOS & Windows):**
+4. **Mandatory Live UI QA Before Push / PR (Live App Standard):**
+   - Leadmark is a live published PyPI app — `pytest` and `npm run build` alone do **not** catch UI race conditions, lost saves, or stale state.
+   - Before pushing UI/workflow changes or opening a PR, **launch `leadmark --demo`** and perform a live browser click-through covering every changed flow:
+     - Check **0 browser console errors** and **0 failed network requests (`HTTP >= 400`)**.
+     - Save changes, **refresh from Markdown files on disk**, and verify persistence (catches concurrent write / race-condition bugs).
+     - Test edge cases (e.g., concurrent actions like parking a topic *and* saving a note with cleanup checked).
+     - Click **Reset Demo** after testing so the sandbox stays clean.
+   - Automate backend invariants in `backend/tests/test_store_and_api.py` (and prefer adding Playwright E2E coverage when adding major interactive workflows).
+5. **Backend & Cross-Platform Rules (Python 3.13+, macOS & Windows):**
    - Use `pathlib.Path`, atomic writes (`file_io.atomic_write`), UTF-8 LF line endings, and batched/manual local Git commits.
    - Add/update tests in `backend/tests/test_store_and_api.py` and run `python -m pytest -v` inside `backend/`.
-5. **Security & Dependencies:**
+6. **Security & Dependencies:**
    - Before releases, run `npm audit` (in `frontend/`) and `pip-audit` against Leadmark's dependency tree (`backend/pyproject.toml`). Resolve known CVEs before tagging.
-6. **Branching & PyPI Release Discipline:**
+7. **Branching & PyPI Release Discipline:**
    - Open a PR to `main` (CI runs backend tests, frontend build, and wheel smoke tests).
    - Merges to `main` do **not** publish to PyPI.
    - To release: bump `leadmark.__version__` in `backend/leadmark/__init__.py`, update `CHANGELOG.md`, merge to `main`, run **Publish Python distributions** manually for TestPyPI, then push the matching `vX.Y.Z` tag to publish to PyPI via Trusted Publishing (OIDC).

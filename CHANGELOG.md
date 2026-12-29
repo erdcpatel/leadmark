@@ -4,6 +4,13 @@ Notable changes to Leadmark are recorded here.
 
 ## Unreleased
 
+### 0.1.1
+- **Isolated Demo Mode (`leadmark --demo`):** Explore every feature in `~/.leadmark/demo/` with relative-date sample data and a 1-click **Reset Demo** banner (never touches real workspaces).
+- **PWA Support:** Install Leadmark as a standalone desktop window on macOS and Windows (`manifest.webmanifest`, PNG app icons, service worker with offline server-stopped fallback, and sidebar **Install App** button).
+- **2-Minute Pre-Read Card (`People` & `Leads`):** Auto-surfaces flagged/open tasks, overdue sync badges, open commitments, uncredited ideas, Parking Lot topics, last-log carryover, and 1-click **Prep Note**.
+- **Rolling Parking Lot Agenda (`Meetings`):** Auto-pulls Parking Lot items into new meeting notes, removes only pulled agenda items sequentially on save (zero race condition / preserves newly parked items), adds **`→ Park for Next`** inside the live editor, and hover **`→ Park`** on saved log bullets.
+- **CI & AI Standards:** Bumped GitHub Actions to Node 24 + `actions/upload-artifact@v6`, added `query_tags_and_backlinks`, and added mandatory live UI QA + repo engineering standards to `AGENT.md` and `templates.py`.
+
 ### 0.1.0 (Initial PyPI Release)
 - Local-first work hub backed by plain Markdown + YAML files and local Git (Windows & macOS compatible).
 - Daily Command Center (`Today`), Needs Attention alerts, My Day checklist, and Habit Rituals.

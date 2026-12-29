@@ -656,7 +656,8 @@ export default function App() {
       concerns: string;
       decisions: string;
       actionItemsText: string;
-    }
+    },
+    removeParkingItems?: string[]
   ) => {
     const parsedActions = entry.actionItemsText
       .split('\n')
@@ -670,13 +671,26 @@ export default function App() {
         return { taskId: '', text: line, owner: 'me' };
       });
     try {
-      const updated = await api.saveMeetingLog(slug, index, {
+      let updated = await api.saveMeetingLog(slug, index, {
         date: entry.date,
         updates: entry.updates,
         concerns: entry.concerns,
         decisions: entry.decisions,
         actionItems: parsedActions
       });
+      if (removeParkingItems && removeParkingItems.length > 0) {
+        const toRemove = new Set(removeParkingItems);
+        const remaining = updated.parkingLot.filter((item) => {
+          if (toRemove.has(item)) {
+            toRemove.delete(item);
+            return false;
+          }
+          return true;
+        });
+        if (remaining.length !== updated.parkingLot.length) {
+          updated = await api.updateMeetingParkingLot(slug, remaining);
+        }
+      }
       setMeetings((prev) => prev.map((m) => (m.slug === slug ? updated : m)));
       recordChange(`Saved meeting note (${entry.date || today})`, `Log meeting: ${slug}`);
     } catch (err) {
@@ -1296,11 +1310,14 @@ export default function App() {
                   isDark={isDark}
                   people={people}
                   tasks={tasks}
+                  ideas={ideas}
+                  today={today}
                   selectedPerson={selectedPerson}
                   onSelectPerson={setSelectedPersonSlug}
                   onOpenAddPerson={() => setAddPersonOpen(true)}
                   onOpenAiBundle={() => selectedPerson && setAiBundlePerson(selectedPerson)}
                   onOpenTask={setEditingTaskId}
+                  onOpenIdeas={() => setActiveNav('ideas')}
                   onAddParkingLot={handleAddParkingLotItem}
                   onRemoveParkingLot={handleRemoveParkingLotItem}
                   onAddSummaryBullet={handleAddSummaryBullet}
@@ -1317,9 +1334,12 @@ export default function App() {
                   theme={theme}
                   isDark={isDark}
                   leads={leads}
+                  tasks={tasks}
+                  today={today}
                   selectedLead={selectedLead}
                   onSelectLead={setSelectedLeadSlug}
                   onAddLead={handleAddLead}
+                  onOpenTask={setEditingTaskId}
                   onToggleExpectation={handleToggleLeadExpectation}
                   onAddExpectation={handleAddLeadExpectation}
                   onRemoveExpectation={handleRemoveLeadExpectation}
