@@ -11,9 +11,10 @@ import {
   UserPlus
 } from 'lucide-react';
 import { BacklinksCard } from './BacklinksCard';
+import { PreReadCard } from './PreReadCard';
 import type { BacklinkItem } from '../lib/api';
 import { TODAY, clearDraft, daysBetween, formatClock, getAssigneeName, readDraft, writeDraft } from '../lib/helpers';
-import type { Lead, Meeting, Person, Ritual, Task, ThemeClasses } from '../types';
+import type { Idea, Lead, Meeting, Person, Ritual, Task, ThemeClasses } from '../types';
 
 // SCREEN 3: PEOPLE
 // ============================================================================
@@ -23,11 +24,14 @@ export function PeopleScreen({
   isDark,
   people,
   tasks,
+  ideas,
+  today,
   selectedPerson,
   onSelectPerson,
   onOpenAddPerson,
   onOpenAiBundle,
   onOpenTask,
+  onOpenIdeas,
   onAddParkingLot,
   onRemoveParkingLot,
   onAddSummaryBullet,
@@ -40,11 +44,14 @@ export function PeopleScreen({
   isDark: boolean;
   people: Person[];
   tasks: Task[];
+  ideas: Idea[];
+  today: string;
   selectedPerson: Person | null;
   onSelectPerson: (slug: string) => void;
   onOpenAddPerson: () => void;
   onOpenAiBundle: () => void;
   onOpenTask: (taskId: string) => void;
+  onOpenIdeas: () => void;
   onAddParkingLot: (slug: string, text: string) => void;
   onRemoveParkingLot: (slug: string, index: number) => void;
   onAddSummaryBullet: (slug: string, bucket: 'impact' | 'coaching' | 'concerns', text: string) => void;
@@ -115,11 +122,12 @@ export function PeopleScreen({
     );
   }
 
-  const startNewLog = () => {
+  const startNewLog = (prefillItems?: string[]) => {
     const key = `leadmark_draft_person_${selectedPerson.slug}_new`;
     const saved = readDraft<typeof draft>(key);
+    const prefill = prefillItems && prefillItems.length > 0 ? prefillItems.map((i) => `- ${i}`).join('\n') : '';
     setDraft(
-      saved || { date: TODAY, workingOn: '', coaching: '', feedbackRequested: '', concerns: '', actionItems: '' }
+      saved || { date: today, workingOn: prefill, coaching: '', feedbackRequested: '', concerns: '', actionItems: '' }
     );
     setDraftSavedAt(saved ? 'Restored draft' : null);
     setEditingIndex('new');
@@ -343,7 +351,7 @@ export function PeopleScreen({
               Copy for AI
             </button>
             <button
-              onClick={startNewLog}
+              onClick={() => startNewLog()}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${theme.btnPrimary}`}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -351,6 +359,19 @@ export function PeopleScreen({
             </button>
           </div>
         </div>
+
+        <PreReadCard
+          theme={theme}
+          isDark={isDark}
+          kind="person"
+          person={selectedPerson}
+          tasks={tasks}
+          ideas={ideas}
+          today={today}
+          onOpenTask={onOpenTask}
+          onOpenIdeas={onOpenIdeas}
+          onStartPreppedNote={(items) => startNewLog(items)}
+        />
 
         <div className={`rounded-xl border overflow-hidden ${theme.card}`}>
           <div className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 flex-wrap ${theme.border}`}>
@@ -496,7 +517,7 @@ export function PeopleScreen({
                 </button>
               )}
               {editingIndex !== 'new' && (
-                <button onClick={startNewLog} className={`text-xs font-medium ${theme.muted} hover:underline`}>
+                <button onClick={() => startNewLog()} className={`text-xs font-medium ${theme.muted} hover:underline`}>
                   + Prepare / Log New 1-on-1
                 </button>
               )}
@@ -606,9 +627,12 @@ export function LeadsScreen({
   theme,
   isDark,
   leads,
+  tasks,
+  today,
   selectedLead,
   onSelectLead,
   onAddLead,
+  onOpenTask,
   onToggleExpectation,
   onAddExpectation,
   onRemoveExpectation,
@@ -621,9 +645,12 @@ export function LeadsScreen({
   theme: ThemeClasses;
   isDark: boolean;
   leads: Lead[];
+  tasks: Task[];
+  today: string;
   selectedLead: Lead | null;
   onSelectLead: (slug: string) => void;
   onAddLead: (name: string, role: string) => void;
+  onOpenTask: (taskId: string) => void;
   onToggleExpectation: (leadSlug: string, expId: string) => void;
   onAddExpectation: (leadSlug: string, text: string, target: string) => void;
   onRemoveExpectation: (leadSlug: string, expId: string) => void;
@@ -708,10 +735,11 @@ export function LeadsScreen({
     );
   }
 
-  const startNew = () => {
+  const startNew = (prefillItems?: string[]) => {
     const key = `leadmark_draft_lead_${selectedLead.slug}_new`;
     const saved = readDraft<typeof draft>(key);
-    setDraft(saved || { date: TODAY, inputs: '', covered: '', decisions: '', actionItems: '' });
+    const prefill = prefillItems && prefillItems.length > 0 ? prefillItems.map((i) => `- ${i}`).join('\n') : '';
+    setDraft(saved || { date: today, inputs: '', covered: prefill, decisions: '', actionItems: '' });
     setDraftSavedAt(saved ? 'Restored draft' : null);
     setEditingIndex('new');
   };
@@ -932,13 +960,24 @@ export function LeadsScreen({
               <span className="hidden sm:inline">{focused ? 'Exit Focus' : 'Focus'}</span>
             </button>
             <button
-              onClick={startNew}
+              onClick={() => startNew()}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium ${theme.btnPrimary}`}
             >
               <Plus className="w-3.5 h-3.5" /> New Sync Note
             </button>
           </div>
         </div>
+
+        <PreReadCard
+          theme={theme}
+          isDark={isDark}
+          kind="lead"
+          lead={selectedLead}
+          tasks={tasks}
+          today={today}
+          onOpenTask={onOpenTask}
+          onStartPreppedNote={(items) => startNew(items)}
+        />
 
         <div className={`rounded-xl border overflow-hidden ${theme.card}`}>
           <div className={`px-4 py-2.5 border-b flex items-center gap-2 ${theme.border}`}>
@@ -1178,7 +1217,8 @@ export function MeetingsScreen({
   onSaveLog: (
     slug: string,
     index: number | null,
-    entry: { date: string; updates: string; concerns: string; decisions: string; actionItemsText: string }
+    entry: { date: string; updates: string; concerns: string; decisions: string; actionItemsText: string },
+    removeParkingItems?: string[]
   ) => void;
 }) {
   const [editingIndex, setEditingIndex] = useState<number | 'new' | null>(null);
@@ -1191,6 +1231,9 @@ export function MeetingsScreen({
   const [newMeetingTitle, setNewMeetingTitle] = useState('');
   const [newMeetingCadence, setNewMeetingCadence] = useState('');
   const [parkingInput, setParkingInput] = useState('');
+  const [editorParkInput, setEditorParkInput] = useState('');
+  const [pulledParkingItems, setPulledParkingItems] = useState<string[]>([]);
+  const [clearParkingOnSave, setClearParkingOnSave] = useState(false);
   const [draft, setDraft] = useState({ date: TODAY, updates: '', concerns: '', decisions: '', actionItemsText: '' });
 
   const draftKey =
@@ -1256,8 +1299,16 @@ export function MeetingsScreen({
   const startNew = () => {
     const key = `leadmark_draft_meeting_${selectedMeeting.slug}_new`;
     const saved = readDraft<typeof draft>(key);
-    setDraft(saved || { date: TODAY, updates: '', concerns: '', decisions: '', actionItemsText: '' });
-    setDraftSavedAt(saved ? 'Restored draft' : null);
+    const pulled = !saved ? [...selectedMeeting.parkingLot] : [];
+    const hasParking = pulled.length > 0;
+    const prefillUpdates = hasParking
+      ? pulled.map((item) => `- ${item}`).join('\n')
+      : '';
+    setDraft(saved || { date: TODAY, updates: prefillUpdates, concerns: '', decisions: '', actionItemsText: '' });
+    setPulledParkingItems(pulled);
+    setClearParkingOnSave(hasParking);
+    setEditorParkInput('');
+    setDraftSavedAt(saved ? 'Restored draft' : hasParking ? 'Agenda loaded from Parking Lot' : null);
     setEditingIndex('new');
   };
 
@@ -1284,16 +1335,33 @@ export function MeetingsScreen({
     if (draftKey) clearDraft(draftKey);
     setEditingIndex(null);
     setEditorFull(false);
+    setPulledParkingItems([]);
+    setClearParkingOnSave(false);
+    setEditorParkInput('');
     setDraftSavedAt(null);
   };
 
   const saveDraft = (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveLog(selectedMeeting.slug, editingIndex === 'new' ? null : editingIndex, draft);
+    const toRemove =
+      editingIndex === 'new' && clearParkingOnSave && pulledParkingItems.length > 0
+        ? pulledParkingItems
+        : undefined;
+    onSaveLog(selectedMeeting.slug, editingIndex === 'new' ? null : editingIndex, draft, toRemove);
     if (draftKey) clearDraft(draftKey);
     setEditingIndex(null);
     setEditorFull(false);
+    setPulledParkingItems([]);
+    setClearParkingOnSave(false);
+    setEditorParkInput('');
     setDraftSavedAt(null);
+  };
+
+  const parkTopicFromEditor = () => {
+    const topic = editorParkInput.trim();
+    if (!topic) return;
+    onAddParkingLot(selectedMeeting.slug, topic);
+    setEditorParkInput('');
   };
 
   const renderInlineEditor = (label: string) => (
@@ -1376,13 +1444,49 @@ export function MeetingsScreen({
           />
         </div>
       </div>
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={cancelDraft} className={`px-3 py-1.5 rounded-md border ${theme.btnOutline}`}>
-          Cancel
-        </button>
-        <button type="submit" className={`px-3.5 py-1.5 rounded-md font-medium ${theme.btnPrimary}`}>
-          Save Notes
-        </button>
+      <div className={`pt-2 border-t flex flex-wrap items-center justify-between gap-2 ${theme.border}`}>
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+          <input
+            type="text"
+            value={editorParkInput}
+            onChange={(e) => setEditorParkInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                parkTopicFromEditor();
+              }
+            }}
+            placeholder="Undiscussed point? Park for next meeting..."
+            className={`flex-1 min-w-[180px] max-w-xs px-2.5 py-1 rounded border outline-none text-[11px] ${theme.input}`}
+          />
+          <button
+            type="button"
+            onClick={parkTopicFromEditor}
+            disabled={!editorParkInput.trim()}
+            className={`px-2.5 py-1 rounded border text-[11px] font-medium disabled:opacity-50 ${theme.btnOutline}`}
+          >
+            → Park for Next
+          </button>
+          {editingIndex === 'new' && pulledParkingItems.length > 0 && (
+            <label className={`flex items-center gap-1.5 text-[11px] cursor-pointer ${theme.muted}`}>
+              <input
+                type="checkbox"
+                checked={clearParkingOnSave}
+                onChange={(e) => setClearParkingOnSave(e.target.checked)}
+                className="accent-amber-500"
+              />
+              <span>Remove pulled agenda items on save ({pulledParkingItems.length})</span>
+            </label>
+          )}
+        </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={cancelDraft} className={`px-3 py-1.5 rounded-md border ${theme.btnOutline}`}>
+            Cancel
+          </button>
+          <button type="submit" className={`px-3.5 py-1.5 rounded-md font-medium ${theme.btnPrimary}`}>
+            Save Notes
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -1583,7 +1687,32 @@ export function MeetingsScreen({
                 </div>
                 <div>
                   <span className="font-semibold">Key Updates: </span>
-                  <span className={theme.muted}>{log.updates || '—'}</span>
+                  {log.updates ? (
+                    <div className="mt-1 space-y-1">
+                      {log.updates
+                        .split('\n')
+                        .map((line) => line.trim())
+                        .filter(Boolean)
+                        .map((line, lineIdx) => {
+                          const clean = line.replace(/^[-*]\s+/, '').trim();
+                          return (
+                            <div key={lineIdx} className="group flex items-start justify-between gap-2">
+                              <span className={theme.muted}>• {clean}</span>
+                              <button
+                                type="button"
+                                onClick={() => onAddParkingLot(selectedMeeting.slug, clean)}
+                                title="Carry over to Parking Lot for next meeting"
+                                className={`opacity-0 group-hover:opacity-100 focus:opacity-100 px-1.5 py-0.5 rounded text-[10px] font-medium border shrink-0 transition-opacity ${theme.btnOutline}`}
+                              >
+                                → Park
+                              </button>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  ) : (
+                    <span className={theme.muted}>—</span>
+                  )}
                 </div>
                 <div>
                   <span className="font-semibold">Blockers / Concerns: </span>
