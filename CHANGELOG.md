@@ -4,6 +4,9 @@ Notable changes to Leadmark are recorded here.
 
 ## Unreleased
 
+### 0.1.3
+- **Documentation & PyPI Landing Page:** Refactored `README.md` (and synced `backend/README.md`) into a concise PyPI landing page with shields.io badges and absolute GitHub URLs. Extracted detailed guides into `docs/installation.md` and `docs/usage.md`.
+
 ### 0.1.2
 - **Inline Status Pill (`Matrix` & `Today`):** Change task status (`To Do`, `Doing`, `Waiting`, `On Hold`, `Backlog`, `Done…`) right on the row in 1 click without opening the Edit Drawer; selecting `Done…` still opens the Completion Feedback modal.
 - **Inline `@Assignee` Pill (`Matrix`):** Reassign tasks directly from any Matrix row (great for fast Q3 delegation).
