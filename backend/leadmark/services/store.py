@@ -1976,7 +1976,7 @@ def global_search(data_dir: Path, query: str, limit: int = 20) -> list[dict[str,
                 *p["summary"]["coaching"],
                 *p["summary"]["concerns"],
                 *p["parkingLot"],
-                *[f"{l['workingOn']} {l['coaching']} {l['concerns']}" for l in p["logs"]],
+                *[f"{log['workingOn']} {log['coaching']} {log['concerns']}" for log in p["logs"]],
             ]
         ).lower()
         if q in hay:
@@ -1984,13 +1984,13 @@ def global_search(data_dir: Path, query: str, limit: int = 20) -> list[dict[str,
                 {"kind": "Person", "id": p["slug"], "title": p["name"], "subtitle": f"{p['role']} · Last: {p['lastMet']}"}
             )
 
-    for l in list_leads(data_dir):
+    for lead in list_leads(data_dir):
         hay = " ".join(
-            [l["name"], l["role"], *[e["text"] for e in l["expectations"]], *l["parkingLot"], *[x["inputs"] + " " + x["decisions"] for x in l["logs"]]]
+            [lead["name"], lead["role"], *[e["text"] for e in lead["expectations"]], *lead["parkingLot"], *[x["inputs"] + " " + x["decisions"] for x in lead["logs"]]]
         ).lower()
         if q in hay:
             results.append(
-                {"kind": "Lead", "id": l["slug"], "title": l["name"], "subtitle": f"{l['role']} · Last: {l['lastMet']}"}
+                {"kind": "Lead", "id": lead["slug"], "title": lead["name"], "subtitle": f"{lead['role']} · Last: {lead['lastMet']}"}
             )
 
     for m in list_meetings(data_dir):
@@ -2059,24 +2059,24 @@ def get_backlinks(data_dir: Path, kind: str, slug: str) -> list[dict[str, str]]:
                 *p["summary"]["coaching"],
                 *p["summary"]["concerns"],
                 *p["parkingLot"],
-                *[f"{l['workingOn']} {l['coaching']} {l['concerns']} {' '.join(l['actionItems'])}" for l in p["logs"]],
+                *[f"{log['workingOn']} {log['coaching']} {log['concerns']} {' '.join(log['actionItems'])}" for log in p["logs"]],
             ]
         )
         if source_ref in blob.lower() or mention_re.search(blob):
             _add("Person", p["slug"], p["name"], f"{p['role']} · Last: {p['lastMet']}")
 
-    for l in list_leads(data_dir):
-        if norm_kind == "leads" and l["slug"].lower() == norm_slug:
+    for lead in list_leads(data_dir):
+        if norm_kind == "leads" and lead["slug"].lower() == norm_slug:
             continue
         blob = " ".join(
             [
-                *[e["text"] for e in l["expectations"]],
-                *l["parkingLot"],
-                *[f"{x['inputs']} {x['covered']} {x['decisions']} {' '.join(x['actionItems'])}" for x in l["logs"]],
+                *[e["text"] for e in lead["expectations"]],
+                *lead["parkingLot"],
+                *[f"{x['inputs']} {x['covered']} {x['decisions']} {' '.join(x['actionItems'])}" for x in lead["logs"]],
             ]
         )
         if source_ref in blob.lower() or mention_re.search(blob):
-            _add("Lead", l["slug"], l["name"], f"{l['role']} · Last: {l['lastMet']}")
+            _add("Lead", lead["slug"], lead["name"], f"{lead['role']} · Last: {lead['lastMet']}")
 
     for m in list_meetings(data_dir):
         if norm_kind == "meetings" and m["slug"].lower() == norm_slug:
@@ -2134,10 +2134,10 @@ def query_tags(data_dir: Path, tag: str | None = None, limit: int = 100) -> list
             blob = "\n".join([log["workingOn"], log["coaching"], log["feedbackRequested"], log["concerns"]])
             _scan_text("Person", p["slug"], p["name"], log["date"], blob)
 
-    for l in list_leads(data_dir):
-        for log in l["logs"]:
+    for lead in list_leads(data_dir):
+        for log in lead["logs"]:
             blob = "\n".join([log["inputs"], log["covered"], log["decisions"]])
-            _scan_text("Lead", l["slug"], l["name"], log["date"], blob)
+            _scan_text("Lead", lead["slug"], lead["name"], log["date"], blob)
 
     for m in list_meetings(data_dir):
         for log in m["logs"]:

@@ -39,7 +39,7 @@ leadmark = "leadmark.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/erdcpatel/leadmark"
-Documentation = "https://github.com/erdcpatel/leadmark#readme"
+Documentation = "https://github.com/erdcpatel/leadmark/blob/main/docs/usage.md"
 Repository = "https://github.com/erdcpatel/leadmark"
 Issues = "https://github.com/erdcpatel/leadmark/issues"
 
@@ -56,3 +56,11 @@ leadmark = ["static/*", "static/**/*"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
