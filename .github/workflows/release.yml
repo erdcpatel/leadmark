@@ -4,6 +4,15 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      testpypi_mode:
+        description: Publish a new TestPyPI candidate, or test one already uploaded
+        required: true
+        type: choice
+        options:
+          - publish-and-test
+          - test-existing
+        default: publish-and-test
 
 permissions: {}
 
@@ -58,7 +67,7 @@ jobs:
           retention-days: 7
 
   publish-testpypi:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.testpypi_mode == 'publish-and-test'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -76,6 +85,47 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+
+  smoke-test-testpypi:
+    if: >-
+      always() &&
+      github.event_name == 'workflow_dispatch' &&
+      needs.build.result == 'success' &&
+      (needs.publish-testpypi.result == 'success' ||
+       (inputs.testpypi_mode == 'test-existing' && needs.publish-testpypi.result == 'skipped'))
+    needs: [build, publish-testpypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Determine candidate version
+        env:
+          PYTHONPATH: backend
+        run: echo "LEADMARK_VERSION=$(python -c 'from leadmark import __version__; print(__version__)')" >> "$GITHUB_ENV"
+      - name: Install candidate from TestPyPI
+        run: |
+          python -m venv /tmp/leadmark-testpypi-smoke
+          for attempt in $(seq 1 12); do
+            if /tmp/leadmark-testpypi-smoke/bin/python -m pip install --no-cache-dir --retries 2 --timeout 15 \
+              --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ \
+              "leadmark==$LEADMARK_VERSION" httpx; then
+              break
+            fi
+            if [ "$attempt" -eq 12 ]; then
+              echo "Could not install leadmark==$LEADMARK_VERSION from TestPyPI." >&2
+              exit 1
+            fi
+            sleep 10
+          done
+      - name: Smoke-test installed candidate
+        run: |
+          /tmp/leadmark-testpypi-smoke/bin/python -c 'import os, leadmark; assert leadmark.__version__ == os.environ["LEADMARK_VERSION"]'
+          cd /tmp
+          /tmp/leadmark-testpypi-smoke/bin/python "$GITHUB_WORKSPACE/scripts/smoke_test_package.py"
 
   publish-pypi:
     if: github.event_name == 'push'

@@ -4,6 +4,10 @@ Notable changes to Leadmark are recorded here.
 
 ## Unreleased
 
+### 0.1.4
+- **CI & GitHub Actions:** Added repository governance and Dependabot configuration, expanded backend CI across Ubuntu, macOS, and Windows with Ruff linting, and upgraded the checkout, setup-python, setup-node, upload-artifact, and download-artifact actions.
+- **Release Workflow:** Added installed TestPyPI candidate verification with a test-existing mode to avoid re-uploading an immutable version.
+
 ### 0.1.3
 - **Documentation & PyPI Landing Page:** Refactored `README.md` (and synced `backend/README.md`) into a concise PyPI landing page with shields.io badges and absolute GitHub URLs. Extracted detailed guides into `docs/installation.md` and `docs/usage.md`.
 

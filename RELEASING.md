@@ -14,9 +14,17 @@ Leadmark is published to PyPI as a Python command-line application. The `release
 
 1. Update `CHANGELOG.md` and the version in `backend/leadmark/__init__.py`.
 2. Open a pull request. CI builds the frontend, bundles it into the Python package, builds both the wheel and source distribution, checks their metadata, and smoke-tests the installed wheel and served UI.
-3. After the change is merged, run **Publish Python distributions** manually from the GitHub Actions tab to publish the current version to TestPyPI. Install and exercise that package before publishing to production. Each TestPyPI upload consumes that version, so use a new version for each candidate.
-4. Create and push a matching version tag, for example `v0.1.0`. The workflow verifies that the tag matches `leadmark.__version__`, rebuilds and tests the distributions, then publishes them to PyPI after any `pypi` environment approval.
-5. Verify the release on PyPI and install it in a fresh environment with `pipx install leadmark`.
+3. After the change is merged, run **Publish Python distributions** manually with `publish-and-test`. The workflow uploads the current version to TestPyPI, installs that exact version in a fresh environment, and runs the installed-package smoke test. TestPyPI versions are immutable. If the upload reports that the version already exists, or candidate verification fails after upload, rerun with `test-existing` to test the existing upload without publishing it again.
+4. After the TestPyPI candidate passes, create and push a matching version tag, for example `v0.1.0`. The workflow verifies that the tag matches `leadmark.__version__`, rebuilds and tests the distributions, then publishes them to PyPI after any `pypi` environment approval.
+5. Verify the release on PyPI by installing the exact version in a fresh environment and running the package smoke test:
+   ```bash
+   repo_root="$(pwd)"
+   python3 -m venv /tmp/leadmark-pypi-smoke
+   /tmp/leadmark-pypi-smoke/bin/python -m pip install --no-cache-dir "leadmark==X.Y.Z" httpx
+   cd /tmp
+   /tmp/leadmark-pypi-smoke/bin/python "$repo_root/scripts/smoke_test_package.py"
+   ```
+   Replace `X.Y.Z` with the released version.
 
 Do not upload files manually with `twine upload`. For production releases, the version tag and `backend/leadmark/__init__.py` version must match exactly.
 

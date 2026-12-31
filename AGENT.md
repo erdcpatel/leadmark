@@ -303,4 +303,4 @@ When developing new features, fixing bugs, or cutting releases on the Leadmark r
 7. **Branching & PyPI Release Discipline:**
    - Open a PR to `main` (CI runs backend tests, frontend build, and wheel smoke tests).
    - Merges to `main` do **not** publish to PyPI.
-   - To release: bump `leadmark.__version__` in `backend/leadmark/__init__.py`, update `CHANGELOG.md`, merge to `main`, run **Publish Python distributions** manually for TestPyPI, then push the matching `vX.Y.Z` tag to publish to PyPI via Trusted Publishing (OIDC).
+   - To release: bump `leadmark.__version__` in `backend/leadmark/__init__.py`, update `CHANGELOG.md`, merge to `main`, run **Publish Python distributions** manually with `publish-and-test` for TestPyPI, then push the matching `vX.Y.Z` tag to publish to PyPI via Trusted Publishing (OIDC). If a TestPyPI upload already exists or candidate verification failed, select `test-existing` to test it without re-uploading.
