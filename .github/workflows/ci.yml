@@ -8,14 +8,22 @@ on:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.13"]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
-      - name: Install backend dependencies
-        run: python -m pip install -e "./backend[dev]"
+          python-version: ${{ matrix.python-version }}
+      - name: Install backend dependencies and ruff
+        run: python -m pip install -e "./backend[dev]" ruff
+      - name: Lint backend (ruff)
+        working-directory: backend
+        run: ruff check leadmark tests
       - name: Run pytest
         working-directory: backend
         run: python -m pytest -v
@@ -32,6 +40,9 @@ jobs:
       - name: Install dependencies (npm)
         working-directory: frontend
         run: npm ci
+      - name: Lint frontend (oxlint)
+        working-directory: frontend
+        run: npx oxlint src
       - name: Build frontend
         working-directory: frontend
         run: npm run build
@@ -59,6 +70,7 @@ jobs:
       - name: Build and validate distributions
         run: |
           cmp LICENSE backend/LICENSE
+          cmp README.md backend/README.md
           python -m pip install build twine
           python -m build backend --sdist --wheel --outdir dist
           python -m twine check dist/*
