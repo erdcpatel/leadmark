@@ -1,13 +1,13 @@
 # Releasing Leadmark
 
-Leadmark is published to PyPI as a Python command-line application. The `publish` GitHub Actions workflow builds and validates the package; PyPI Trusted Publishing authenticates uploads using GitHub's OIDC identity, so no PyPI API token is stored in GitHub.
+Leadmark is published to PyPI as a Python command-line application. The `release` GitHub Actions workflow builds and validates the package; PyPI Trusted Publishing authenticates uploads using GitHub's OIDC identity, so no PyPI API token is stored in GitHub.
 
 ## One-time setup
 
 1. Confirm that the normalized project name `leadmark` is still available on PyPI immediately before the first upload.
 2. Create a PyPI account with two-factor authentication enabled.
 3. In GitHub repository settings, create a `pypi` environment. Require an approval for production publishing if appropriate for the maintainers.
-4. Configure a PyPI Trusted Publisher for owner `erdcpatel`, repository `leadmark`, workflow `.github/workflows/publish.yml`, and environment `pypi`.
+4. Configure a PyPI Trusted Publisher for owner `erdcpatel`, repository `leadmark`, workflow `.github/workflows/release.yml`, and environment `pypi`.
 5. Configure the equivalent Trusted Publisher on TestPyPI with environment `testpypi` before the first test upload.
 
 ## Release checklist
