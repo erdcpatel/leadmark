@@ -109,18 +109,27 @@ jobs:
       - name: Install candidate from TestPyPI
         run: |
           python -m venv /tmp/leadmark-testpypi-smoke
+          mkdir -p /tmp/leadmark-testpypi-candidate
           for attempt in $(seq 1 12); do
-            if /tmp/leadmark-testpypi-smoke/bin/python -m pip install --no-cache-dir --retries 2 --timeout 15 \
-              --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ \
-              "leadmark==$LEADMARK_VERSION" httpx; then
+            if /tmp/leadmark-testpypi-smoke/bin/python -m pip download --no-deps --only-binary=:all: \
+              --no-cache-dir --retries 2 --timeout 15 \
+              --index-url https://test.pypi.org/simple/ \
+              --dest /tmp/leadmark-testpypi-candidate "leadmark==$LEADMARK_VERSION"; then
               break
             fi
             if [ "$attempt" -eq 12 ]; then
-              echo "Could not install leadmark==$LEADMARK_VERSION from TestPyPI." >&2
+              echo "Could not download leadmark==$LEADMARK_VERSION wheel from TestPyPI." >&2
               exit 1
             fi
             sleep 10
           done
+          wheel="$(find /tmp/leadmark-testpypi-candidate -maxdepth 1 -type f -name "leadmark-${LEADMARK_VERSION}-*.whl" -print -quit)"
+          if [ -z "$wheel" ]; then
+            echo "TestPyPI did not provide the expected leadmark==$LEADMARK_VERSION wheel." >&2
+            exit 1
+          fi
+          /tmp/leadmark-testpypi-smoke/bin/python -m pip install --no-cache-dir \
+            --index-url https://pypi.org/simple/ "$wheel" httpx
       - name: Smoke-test installed candidate
         run: |
           /tmp/leadmark-testpypi-smoke/bin/python -c 'import os, leadmark; assert leadmark.__version__ == os.environ["LEADMARK_VERSION"]'
