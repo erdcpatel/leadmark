@@ -467,10 +467,11 @@ export default function App() {
   };
 
   const handleQuickCreateMatrixTask = async (title: string, urgent: boolean, important: boolean) => {
+    const isPersonFilter = people.some((p) => p.slug === matrixFilter);
     await handleCreateTask({
       title,
-      assignee: 'me',
-      type: 'management',
+      assignee: isPersonFilter ? matrixFilter : 'me',
+      type: matrixFilter === 'email' ? 'email_reply' : 'dev_work',
       urgent,
       important,
       myDay: false,
@@ -624,7 +625,7 @@ export default function App() {
       urgent: isQ1 || isQ3,
       important: isQ1 || (!isQ3 && !isQ4),
       myDay: isMyDay,
-      type: isEmail ? 'email_reply' : assignee === 'me' ? 'management' : 'dev_work',
+      type: isEmail ? 'email_reply' : 'dev_work',
       dueDate: '',
       source: 'quick-capture',
       details: `Captured via Quick Capture (${shortcutLabel}).`
@@ -1491,9 +1492,53 @@ export default function App() {
           />
         )}
 
-        {newTaskOpen && (
-          <NewTaskModal theme={theme} people={people} onClose={() => setNewTaskOpen(false)} onCreate={handleCreateTask} />
-        )}
+        {newTaskOpen && (() => {
+          let defaultAssignee = 'me';
+          let defaultType: TaskType = 'dev_work';
+          let defaultUrgent = true;
+          let defaultImportant = true;
+          let defaultMyDay = activeNav === 'today';
+          let defaultSource: string | undefined;
+
+          if (activeNav === 'people' && selectedPerson) {
+            defaultAssignee = selectedPerson.slug;
+            defaultSource = `people/${selectedPerson.slug}.md`;
+            defaultMyDay = false;
+          } else if (activeNav === 'leads' && selectedLead) {
+            defaultSource = `leads/${selectedLead.slug}.md`;
+            defaultMyDay = false;
+          } else if (activeNav === 'meetings' && selectedMeeting) {
+            defaultSource = `meetings/${selectedMeeting.slug}.md`;
+            defaultMyDay = false;
+          } else if (activeNav === 'matrix') {
+            defaultMyDay = false;
+            if (people.some((p) => p.slug === matrixFilter)) {
+              defaultAssignee = matrixFilter;
+            }
+            if (matrixFilter === 'email') {
+              defaultType = 'email_reply';
+            }
+            if (maximizedQuadrant) {
+              defaultUrgent = maximizedQuadrant === 'Q1' || maximizedQuadrant === 'Q3';
+              defaultImportant = maximizedQuadrant === 'Q1' || maximizedQuadrant === 'Q2';
+            }
+          }
+
+          return (
+            <NewTaskModal
+              theme={theme}
+              people={people}
+              defaultAssignee={defaultAssignee}
+              defaultType={defaultType}
+              defaultUrgent={defaultUrgent}
+              defaultImportant={defaultImportant}
+              defaultMyDay={defaultMyDay}
+              defaultSource={defaultSource}
+              onClose={() => setNewTaskOpen(false)}
+              onCreate={handleCreateTask}
+            />
+          );
+        })()}
 
         {editingTask && (
           <TaskEditDrawer

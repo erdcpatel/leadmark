@@ -92,7 +92,7 @@ class TaskCreate(BaseModel):
     urgent: bool = False
     important: bool = True
     myDay: bool = False
-    type: str = "management"
+    type: str = "dev_work"
     dueDate: str = ""
     jiraId: str = ""
     source: str = "manual"
