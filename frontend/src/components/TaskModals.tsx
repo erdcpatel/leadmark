@@ -398,11 +398,23 @@ export function CompleteTaskModal({
 export function NewTaskModal({
   theme,
   people,
+  defaultAssignee = 'me',
+  defaultType = 'dev_work',
+  defaultUrgent = true,
+  defaultImportant = true,
+  defaultMyDay = true,
+  defaultSource,
   onClose,
   onCreate
 }: {
   theme: ThemeClasses;
   people: Person[];
+  defaultAssignee?: string;
+  defaultType?: TaskType;
+  defaultUrgent?: boolean;
+  defaultImportant?: boolean;
+  defaultMyDay?: boolean;
+  defaultSource?: string;
   onClose: () => void;
   onCreate: (data: {
     title: string;
@@ -414,14 +426,15 @@ export function NewTaskModal({
     dueDate: string;
     jiraId?: string;
     details: string;
+    source?: string;
   }) => void;
 }) {
   const [title, setTitle] = useState('');
-  const [assignee, setAssignee] = useState('me');
-  const [type, setType] = useState<TaskType>('management');
-  const [urgent, setUrgent] = useState(true);
-  const [important, setImportant] = useState(true);
-  const [myDay, setMyDay] = useState(true);
+  const [assignee, setAssignee] = useState(defaultAssignee);
+  const [type, setType] = useState<TaskType>(defaultType);
+  const [urgent, setUrgent] = useState(defaultUrgent);
+  const [important, setImportant] = useState(defaultImportant);
+  const [myDay, setMyDay] = useState(defaultMyDay);
   const [dueDate, setDueDate] = useState('');
   const [jiraId, setJiraId] = useState('');
   const [details, setDetails] = useState('');
@@ -440,10 +453,26 @@ export function NewTaskModal({
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim()) return;
-            onCreate({ title: title.trim(), assignee, type, urgent, important, myDay, dueDate, jiraId: jiraId.trim() || undefined, details });
+            onCreate({
+              title: title.trim(),
+              assignee,
+              type,
+              urgent,
+              important,
+              myDay,
+              dueDate,
+              jiraId: jiraId.trim() || undefined,
+              details,
+              source: defaultSource
+            });
           }}
           className="p-5 space-y-3.5 text-xs"
         >
+          {defaultSource && (
+            <div className={`px-2.5 py-1.5 rounded-md text-[11px] font-mono ${theme.subtleBg} ${theme.muted}`}>
+              Source: {defaultSource}
+            </div>
+          )}
           <div>
             <label className="block font-medium mb-1">Task Title</label>
             <input
@@ -479,9 +508,9 @@ export function NewTaskModal({
                 onChange={(e) => setType(e.target.value as TaskType)}
                 className={`w-full px-2.5 py-2 rounded-md border outline-none ${theme.input}`}
               >
+                <option value="dev_work">Dev Work</option>
                 <option value="management">Management</option>
                 <option value="email_reply">Email Reply</option>
-                <option value="dev_work">Dev Work</option>
                 <option value="personal">Personal</option>
               </select>
             </div>

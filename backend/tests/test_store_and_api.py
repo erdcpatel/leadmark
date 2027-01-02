@@ -580,6 +580,7 @@ def test_demo_mode_isolated_rich_samples_and_reset(tmp_path: Path, monkeypatch) 
         # Modify demo data, then Reset Demo restores clean sandbox
         created_task = demo_client.post("/api/tasks", json={"title": "Temporary demo task"}).json()
         assert created_task["id"]
+        assert created_task["type"] == "dev_work"
         reset_res = demo_client.post("/api/demo/reset")
         assert reset_res.status_code == 200
         assert reset_res.json()["ok"] is True
